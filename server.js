@@ -1,38 +1,33 @@
-// server.js
 const express = require('express');
 const http = require('http');
 const { Server } = require('socket.io');
 
 const app = express();
 const server = http.createServer(app);
-const io = new Server(server, {
-    cors: {
-        origin: "*", // allow all for testing, change later for security
-        methods: ["GET", "POST"]
-    }
-});
+const io = new Server(server);
 
-// Test route
 app.get('/', (req, res) => {
-    res.send('Socket.IO server is running!');
+  res.sendFile(__dirname + '/index.html');
 });
 
-// Socket.io connection
+// When a user connects
 io.on('connection', (socket) => {
-    console.log('A user connected');
+  console.log('A user connected:', socket.id);
 
-    socket.on('chatMessage', (msg) => {
-        console.log('Message:', msg);
-        io.emit('chatMessage', msg); // broadcast
-    });
+  // Example: Send welcome notification
+  socket.emit('notification', { message: 'Welcome! You are connected 🎉' });
 
-    socket.on('disconnect', () => {
-        console.log('A user disconnected');
-    });
+  // Listen for an event from the client
+  socket.on('sendNotification', (data) => {
+    // Broadcast to all users
+    io.emit('notification', data);
+  });
+
+  socket.on('disconnect', () => {
+    console.log('A user disconnected:', socket.id);
+  });
 });
 
-// Listen on Render's provided port
-const PORT = process.env.PORT || 3000;
-server.listen(PORT, () => {
-    console.log(`Server running on port ${PORT}`);
+server.listen(3000, () => {
+  console.log('🚀 Server running on http://localhost:3000');
 });
