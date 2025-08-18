@@ -5,7 +5,6 @@ const { Server } = require('socket.io');
 const app = express();
 const server = http.createServer(app);
 
-// Allow all CORS so TrebEdit can connect
 const io = new Server(server, {
   cors: {
     origin: "*",
@@ -13,28 +12,38 @@ const io = new Server(server, {
   }
 });
 
-// Simple message when hitting Render URL in a browser
+// Simple status message if you visit Render URL directly
 app.get('/', (req, res) => {
   res.send("✅ Socket.IO Notifications Server is running");
 });
 
+// store usernames
+const users = {};
+
 io.on('connection', (socket) => {
   console.log('User connected:', socket.id);
 
-  // Send welcome notification
-  socket.emit('notification', { message: 'Welcome 🎉 You are connected to Render server!' });
+  // listen for username
+  socket.on('registerUser', (username) => {
+    users[socket.id] = username;
+    console.log(`🔑 User registered: ${username}`);
+    socket.emit('notification', { message: `Welcome ${username} 🎉 You are connected!` });
+  });
 
-  // Listen for client event
+  // listen for notifications from client
   socket.on('sendNotification', (data) => {
-    io.emit('notification', data); // Broadcast to everyone
+    const username = users[socket.id] || "Anonymous";
+    const message = `${username}: ${data.message}`;
+    io.emit('notification', { message });
   });
 
   socket.on('disconnect', () => {
     console.log('User disconnected:', socket.id);
+    delete users[socket.id];
   });
 });
 
-// Render gives PORT
+// Render gives us PORT
 const PORT = process.env.PORT || 3000;
 server.listen(PORT, () => {
   console.log(`🚀 Server running on port ${PORT}`);
